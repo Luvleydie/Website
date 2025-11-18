@@ -118,8 +118,8 @@ const Almacen = () => {
   
   const filteredProducts = products.filter((item) => {
     const searchLower = searchTerm.toLowerCase();
-    return columns.some((col) => {
-      const value = item[col.key];
+    return columns.some((column) => {
+      const value = item[column.key];
       return value && value.toString().toLowerCase().includes(searchLower);
     });
   });
@@ -161,18 +161,18 @@ const Almacen = () => {
     });
   };
 
-  const handleCellInputChange = (e) => {
-    setEditingCell({ ...editingCell, value: e.target.value });
+  const handleCellInputChange = (event) => {
+    setEditingCell({ ...editingCell, value: event.target.value });
   };
 
   const saveCellEdit = async (globalIndex, field) => {
     try {
       const updated = [...products];
       const productToUpdate = sortedProducts[globalIndex];
-      const idx = products.findIndex((p) => p._id === productToUpdate._id);
-      updated[idx][field] = editingCell.value;
+      const productIndex = products.findIndex((product) => product._id === productToUpdate._id);
+      updated[productIndex][field] = editingCell.value;
       setProducts(updated);
-      const productId = updated[idx]._id;
+      const productId = updated[productIndex]._id;
       const response = await fetch(
         `http://localhost:5000/api/almacen/${productId}?type=${selectedTable}`,
         {
@@ -181,18 +181,18 @@ const Almacen = () => {
           body: JSON.stringify({ [field]: editingCell.value })
         }
       );
-      const data = await response.json();
+      const responseData = await response.json();
       if (!response.ok) {
-        console.error(data.error || "Error updating product");
+        console.error(responseData.error || "Error updating product");
       }
-    } catch (err) {
-      console.error("Error saving cell edit:", err);
+    } catch (error) {
+      console.error("Error saving cell edit:", error);
     }
     setEditingCell(null);
   };
 
-  const handleCellKeyDown = (e, globalIndex, field) => {
-    if (e.key === "Enter") {
+  const handleCellKeyDown = (event, globalIndex, field) => {
+    if (event.key === "Enter") {
       saveCellEdit(globalIndex, field);
     }
   };
@@ -209,20 +209,20 @@ const Almacen = () => {
         `http://localhost:5000/api/almacen/${productId}?type=${selectedTable}`,
         { method: "DELETE" }
       );
-      const data = await response.json();
+      const responseData = await response.json();
       if (response.ok) {
         await loadData();
       } else {
-        console.error(data.error || "Error deleting product");
+        console.error(responseData.error || "Error deleting product");
       }
-    } catch (err) {
-      console.error("Error deleting product:", err);
+    } catch (error) {
+      console.error("Error deleting product:", error);
     }
   };
 
   // Modal añadir productito
-  const handleAddModalChange = (e, field) => {
-    setNewProduct({ ...newProduct, [field]: e.target.value });
+  const handleAddModalChange = (event, field) => {
+    setNewProduct({ ...newProduct, [field]: event.target.value });
   };
 
   const handleAddProduct = async () => {
@@ -304,20 +304,20 @@ const Almacen = () => {
 
   // Dashboard y gráficas (cálculos)
   const totalProductsCount = products.length;
-  const totalInventory = products.reduce((acc, p) => acc + (Number(p[inventoryKey]) || 0), 0);
+  const totalInventory = products.reduce((accumulator, product) => accumulator + (Number(product[inventoryKey]) || 0), 0);
   const productsToReorder = products.filter(
-    (p) => p.Estatus && p.Estatus.toLowerCase() === "solicitar material"
+    (product) => product.Estatus && product.Estatus.toLowerCase() === "solicitar material"
   ).length;
 
   const labelKey = selectedTable === "barra" ? "DESCRIPCION" : "Descripcion";
-  const sortedDesc = [...products].sort((a, b) => (b[inventoryKey] || 0) - (a[inventoryKey] || 0));
+  const sortedDesc = [...products].sort((productA, productB) => (productB[inventoryKey] || 0) - (productA[inventoryKey] || 0));
   const topPieProducts = sortedDesc.slice(0, 5);
   const pieData = {
-    labels: topPieProducts.map((p) => p[labelKey] || "N/A"),
+    labels: topPieProducts.map((product) => product[labelKey] || "N/A"),
     datasets: [
       {
         label: "Top Stock",
-        data: topPieProducts.map((p) => p[inventoryKey] || 0),
+        data: topPieProducts.map((product) => product[inventoryKey] || 0),
         backgroundColor: [
           "rgba(40,166,69,0.6)",
           "rgba(54,162,235,0.6)",
@@ -330,18 +330,18 @@ const Almacen = () => {
   };
 
   const categoryData = () => {
-    const catMap = {};
-    products.forEach((p) => {
-      const cat = selectedTable === "barra" ? p.CATEGORIA : p.Categoria;
-      const inv = p[inventoryKey] || 0;
-      if (cat) catMap[cat] = (catMap[cat] || 0) + inv;
+    const categoryMap = {};
+    products.forEach((product) => {
+      const category = selectedTable === "barra" ? product.CATEGORIA : product.Categoria;
+      const inventory = product[inventoryKey] || 0;
+      if (category) categoryMap[category] = (categoryMap[category] || 0) + inventory;
     });
     return {
-      labels: Object.keys(catMap),
+      labels: Object.keys(categoryMap),
       datasets: [
         {
           label: "Inventory by Category",
-          data: Object.values(catMap),
+          data: Object.values(categoryMap),
           backgroundColor: "rgba(54,162,235,0.6)"
         }
       ]
@@ -350,11 +350,11 @@ const Almacen = () => {
   const categoryChartData = categoryData();
 
   const lineChartData = {
-    labels: sortedProducts.slice(0, itemsPerPage).map((p) => p[labelKey] || "N/A"),
+    labels: sortedProducts.slice(0, itemsPerPage).map((product) => product[labelKey] || "N/A"),
     datasets: [
       {
         label: "Entrance",
-        data: sortedProducts.slice(0, itemsPerPage).map((p) => p.ENTRADA || 0),
+        data: sortedProducts.slice(0, itemsPerPage).map((product) => product.ENTRADA || 0),
         borderColor: "rgba(255, 99, 132, 1)",
         backgroundColor: "rgba(255, 99, 132, 0.2)",
         tension: 0.2,
@@ -363,18 +363,18 @@ const Almacen = () => {
     ]
   };
 
-  const sortedAsc = [...products].sort((a, b) => (a[inventoryKey] || 0) - (b[inventoryKey] || 0));
+  const sortedAsc = [...products].sort((productA, productB) => (productA[inventoryKey] || 0) - (productB[inventoryKey] || 0));
   const bottomProducts = sortedAsc.slice(0, 5);
   const requestProducts = products.filter(
-    (p) => p.Estatus && p.Estatus.toLowerCase() === "solicitar material"
+    (product) => product.Estatus && product.Estatus.toLowerCase() === "solicitar material"
   );
   const alertMap = new Map();
-  bottomProducts.forEach((p) => alertMap.set(p[labelKey], p));
-  requestProducts.forEach((p) => alertMap.set(p[labelKey], p));
+  bottomProducts.forEach((product) => alertMap.set(product[labelKey], product));
+  requestProducts.forEach((product) => alertMap.set(product[labelKey], product));
   const alertProducts = Array.from(alertMap.values());
 
   const recentChanges = [...products]
-    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .sort((productA, productB) => new Date(productB.updatedAt) - new Date(productA.updatedAt))
     .slice(0, 5);
 
   const dashboardTitle = selectedTable === "barra" ? "Almacén - Barra" : "Almacén - Cocina";
@@ -394,7 +394,7 @@ const Almacen = () => {
         <div className="topbar-left">
           <select
             value={selectedLocation}
-            onChange={(e) => setSelectedLocation(e.target.value)}
+            onChange={(event) => setSelectedLocation(event.target.value)}
             className="location-dropdown"
           >
             <option value="Constitución">Constitución</option>
@@ -409,8 +409,8 @@ const Almacen = () => {
               type="text"
               placeholder="Buscar producto..."
               value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
                 setCurrentPage(1);
               }}
               className="search-input"
@@ -420,7 +420,7 @@ const Almacen = () => {
 
           <select
             value={sortOption}
-            onChange={(e) => setSortOption(e.target.value)}
+            onChange={(event) => setSortOption(event.target.value)}
             className="sort-dropdown"
           >
             <option value="">Ordenar por...</option>
@@ -504,8 +504,8 @@ const Almacen = () => {
                 <table>
                   <thead>
                     <tr>
-                      {columns.map((col) => (
-                        <th key={col.key}>{col.label}</th>
+                      {columns.map((column) => (
+                        <th key={column.key}>{column.label}</th>
                       ))}
                       <th>Actions</th>
                     </tr>
@@ -515,60 +515,60 @@ const Almacen = () => {
                       const globalIndex = startIndex + index;
                       return (
                         <tr key={item._id || globalIndex}>
-                          {columns.map((col) => {
-                            const cellValue = item[col.key] || "";
+                          {columns.map((column) => {
+                            const cellValue = item[column.key] || "";
                             return (
-                              <td key={col.key}>
+                              <td key={column.key}>
                                 {editingCell &&
                                 editingCell.rowIndex === globalIndex &&
-                                editingCell.field === col.key ? (
+                                editingCell.field === column.key ? (
                                   // Si es el campo Supplier, Almacen o Category, mostrar menú desplegable
-                                  (col.key === "PROVEEDOR" ||
-                                    col.key === "ALMACEN" ||
-                                    col.key === "CATEGORIA" ||
+                                  (column.key === "PROVEEDOR" ||
+                                    column.key === "ALMACEN" ||
+                                    column.key === "CATEGORIA" ||
                                     (selectedTable === "insumos" &&
-                                      (col.key === "Proveedor" ||
-                                        col.key === "Categoria" ||
-                                        col.key === "UnidadDM"))) ? (
+                                      (column.key === "Proveedor" ||
+                                        column.key === "Categoria" ||
+                                        column.key === "UnidadDM"))) ? (
                                     <select
                                       value={editingCell.value}
                                       onChange={handleCellInputChange}
-                                      onBlur={() => saveCellEdit(globalIndex, col.key)}
-                                      onKeyDown={(e) =>
-                                        handleCellKeyDown(e, globalIndex, col.key)
+                                      onBlur={() => saveCellEdit(globalIndex, column.key)}
+                                      onKeyDown={(event) =>
+                                        handleCellKeyDown(event, globalIndex, column.key)
                                       }
                                       autoFocus
                                     >
                                       {/* Opciones para Supplier en Barra */}
-                                      {col.key === "PROVEEDOR" && selectedTable === "barra" && (
+                                      {column.key === "PROVEEDOR" && selectedTable === "barra" && (
                                         ["Carmelita", "Sanito", "Gamesa", "Venegas", "CityClub", "Aguas Frescas", "Grupo Modelo", "CocaCola", "Charal", "Muñoz", "Abuelo", "CarneMart", "Tigre Feliz", "N/A"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
                                       )}
                                       {/* Opciones para Almacen en Barra */}
-                                      {col.key === "ALMACEN" && selectedTable === "barra" && (
+                                      {column.key === "ALMACEN" && selectedTable === "barra" && (
                                         ["Piso 1", "Piso 2", "Piso 3", "Piso 4", "Piso 5", "Refrigerador Agua", "Refrigerador Cerveza", "Refrigerador Coca Cola", "Barra"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
                                       )}
                                       {/* Opciones para Category en Barra */}
-                                      {col.key === "CATEGORIA" && selectedTable === "barra" && (
+                                      {column.key === "CATEGORIA" && selectedTable === "barra" && (
                                         ["Desechables", "Salsas y Aderezos", "Limpieza", "Servicio", "Bebidas", "Latas", "Aceites", "Postres", "Refrescos", "Cervezas", "Alcohol", "Pan", "Sopas", "Especias", "Verduras", "Pescados y Mariscos", "Insumos Preparados", "Proteínas", "Complementos", "Lácteos", "Embutidos", "Tortillas", "Verdura"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
                                       )}
                                       {/* Opciones para Insumos: Supplier, Category y UDM */}
-                                      {selectedTable === "insumos" && col.key === "Proveedor" && (
+                                      {selectedTable === "insumos" && column.key === "Proveedor" && (
                                         ["Carmelita", "Sanito", "Gamesa", "Venegas", "CityClub", "Aguas Frescas", "Grupo Modelo", "CocaCola", "Charal", "Muñoz", "Abuelo", "CarneMart", "Tigre Feliz", "N/A"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
                                       )}
-                                      {selectedTable === "insumos" && col.key === "Categoria" && (
+                                      {selectedTable === "insumos" && column.key === "Categoria" && (
                                         ["Desechables", "Salsas y Aderezos", "Limpieza", "Servicio", "Bebidas", "Latas", "Aceites", "Postres", "Refrescos", "Cervezas", "Alcohol", "Pan", "Sopas", "Especias", "Verduras", "Pescados y Mariscos", "Insumos Preparados", "Proteínas", "Complementos", "Lácteos", "Embutidos", "Tortillas", "Verdura"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
                                       )}
-                                      {selectedTable === "insumos" && col.key === "UnidadDM" && (
+                                      {selectedTable === "insumos" && column.key === "UnidadDM" && (
                                         ["Carmelita", "Sanito", "Gamesa", "Venegas", "CityClub", "Aguas Frescas", "Grupo Modelo", "CocaCola", "Charal", "Muñoz", "Abuelo", "CarneMart", "Tigre Feliz", "N/A"].map((option) => (
                                           <option key={option} value={option}>{option}</option>
                                         ))
@@ -578,24 +578,24 @@ const Almacen = () => {
                                   ) : (
                                     <input
                                       type={
-                                        ["STOCK", "ENTRADA", "Stock_minimo", "Inventario"].includes(col.key)
+                                        ["STOCK", "ENTRADA", "Stock_minimo", "Inventario"].includes(column.key)
                                           ? "number"
                                           : "text"
                                       }
                                       value={editingCell.value}
                                       onChange={handleCellInputChange}
-                                      onBlur={() => saveCellEdit(globalIndex, col.key)}
-                                      onKeyDown={(e) => handleCellKeyDown(e, globalIndex, col.key)}
+                                      onBlur={() => saveCellEdit(globalIndex, column.key)}
+                                      onKeyDown={(event) => handleCellKeyDown(event, globalIndex, column.key)}
                                       autoFocus
                                     />
                                   )
                                 ) : (
                                   <div className="cell-display">
                                     <span>{cellValue}</span>
-                                    {col.editable && (
+                                    {column.editable && (
                                       <button
                                         className="edit-btn"
-                                        onClick={() => startCellEdit(globalIndex, col.key)}
+                                        onClick={() => startCellEdit(globalIndex, column.key)}
                                       >
                                         ✏
                                       </button>
@@ -693,11 +693,11 @@ const Almacen = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {alertProducts.map((p, i) => (
-                        <tr key={i}>
-                          <td>{p[labelKey]}</td>
-                          <td>{p[inventoryKey]}</td>
-                          <td>{p.Estatus}</td>
+                      {alertProducts.map((product, productIndex) => (
+                        <tr key={productIndex}>
+                          <td>{product[labelKey]}</td>
+                          <td>{product[inventoryKey]}</td>
+                          <td>{product.Estatus}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -716,10 +716,10 @@ const Almacen = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {recentChanges.map((p, i) => (
-                        <tr key={i}>
-                          <td>{p[labelKey]}</td>
-                          <td>{new Date(p.updatedAt).toLocaleString()}</td>
+                      {recentChanges.map((product, productIndex) => (
+                        <tr key={productIndex}>
+                          <td>{product[labelKey]}</td>
+                          <td>{new Date(product.updatedAt).toLocaleString()}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -750,14 +750,14 @@ const Almacen = () => {
                     <input
                       type="text"
                       value={newProduct.DESCRIPCION}
-                      onChange={(e) => handleAddModalChange(e, "DESCRIPCION")}
+                      onChange={(event) => handleAddModalChange(event, "DESCRIPCION")}
                     />
                   </label>
                   <label>
                     Categoría:
                     <select
                       value={newProduct.CATEGORIA}
-                      onChange={(e) => handleAddModalChange(e, "CATEGORIA")}
+                      onChange={(event) => handleAddModalChange(event, "CATEGORIA")}
                     >
                       {[
                         "N/A",
@@ -795,7 +795,7 @@ const Almacen = () => {
                     Almacen:
                     <select
                       value={newProduct.ALMACEN}
-                      onChange={(e) => handleAddModalChange(e, "ALMACEN")}
+                      onChange={(event) => handleAddModalChange(event, "ALMACEN")}
                     >
                       {[
                         "N/A",
@@ -819,7 +819,7 @@ const Almacen = () => {
                     Proveedor:
                     <select
                       value={newProduct.PROVEEDOR}
-                      onChange={(e) => handleAddModalChange(e, "PROVEEDOR")}
+                      onChange={(event) => handleAddModalChange(event, "PROVEEDOR")}
                     >
                       {[
                         "N/A",
@@ -847,7 +847,7 @@ const Almacen = () => {
                     UDM:
                     <select
                       value={newProduct.UDM}
-                      onChange={(e) => handleAddModalChange(e, "UDM")}
+                      onChange={(event) => handleAddModalChange(event, "UDM")}
                     >
                       {[
                         "N/A",
@@ -898,7 +898,7 @@ const Almacen = () => {
                     <input
                       type="number"
                       value={newProduct.ENTRADA}
-                      onChange={(e) => handleAddModalChange(e, "ENTRADA")}
+                      onChange={(event) => handleAddModalChange(event, "ENTRADA")}
                     />
                   </label>
                   <label>
@@ -906,7 +906,7 @@ const Almacen = () => {
                     <input
                       type="number"
                       value={newProduct.STOCK}
-                      onChange={(e) => handleAddModalChange(e, "STOCK")}
+                      onChange={(event) => handleAddModalChange(event, "STOCK")}
                     />
                   </label>
                 </>
@@ -917,7 +917,7 @@ const Almacen = () => {
                     <input
                       type="number"
                       value={newProduct.CODIGO}
-                      onChange={(e) => handleAddModalChange(e, "CODIGO")}
+                      onChange={(event) => handleAddModalChange(event, "CODIGO")}
                     />
                   </label>
                   <label>
@@ -925,14 +925,14 @@ const Almacen = () => {
                     <input
                       type="text"
                       value={newProduct.DESCRIPCION}
-                      onChange={(e) => handleAddModalChange(e, "DESCRIPCION")}
+                      onChange={(event) => handleAddModalChange(event, "DESCRIPCION")}
                     />
                   </label>
                   <label>
                     Categoría:
                     <select
                       value={newProduct.CATEGORIA}
-                      onChange={(e) => handleAddModalChange(e, "CATEGORIA")}
+                      onChange={(event) => handleAddModalChange(event, "CATEGORIA")}
                     >
                       {[
                         "Desechables",
@@ -969,7 +969,7 @@ const Almacen = () => {
                     Almacen:
                     <select
                       value={newProduct.ALMACEN}
-                      onChange={(e) => handleAddModalChange(e, "ALMACEN")}
+                      onChange={(event) => handleAddModalChange(event, "ALMACEN")}
                     >
                       {[
                         "Alacena",
@@ -989,7 +989,7 @@ const Almacen = () => {
                     Proveedor:
                     <select
                       value={newProduct.PROVEEDOR}
-                      onChange={(e) => handleAddModalChange(e, "PROVEEDOR")}
+                      onChange={(event) => handleAddModalChange(event, "PROVEEDOR")}
                     >
                       {[
                         "Carmelita",
@@ -1018,7 +1018,7 @@ const Almacen = () => {
                     <input
                       type="number"
                       value={newProduct.STOCK}
-                      onChange={(e) => handleAddModalChange(e, "STOCK")}
+                      onChange={(event) => handleAddModalChange(event, "STOCK")}
                     />
                   </label>
                   <label>
@@ -1026,14 +1026,14 @@ const Almacen = () => {
                     <input
                       type="number"
                       value={newProduct.ENTRADA}
-                      onChange={(e) => handleAddModalChange(e, "ENTRADA")}
+                      onChange={(event) => handleAddModalChange(event, "ENTRADA")}
                     />
                   </label>
                   <label>
                     Estatus:
                     <select
                       value={newProduct.ESTATUS || ""}
-                      onChange={(e) => handleAddModalChange(e, "ESTATUS")}
+                      onChange={(event) => handleAddModalChange(event, "ESTATUS")}
                     >
                       {["Solicitar material", "Hay suficiente", "N/A"].map((option) => (
                         <option key={option} value={option}>
@@ -1046,7 +1046,7 @@ const Almacen = () => {
                     UDM:
                     <select
                       value={newProduct.UDM}
-                      onChange={(e) => handleAddModalChange(e, "UDM")}
+                      onChange={(event) => handleAddModalChange(event, "UDM")}
                     >
                       {[
                         "Carmelita",

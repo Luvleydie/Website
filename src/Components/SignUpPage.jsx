@@ -23,12 +23,12 @@ const SignUpPage = () => {
     phone: ""
   });
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (event) => {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (formData.password !== formData.confirmPassword) {
       toast.error("Las contraseñas no coinciden");
       return;
@@ -44,17 +44,17 @@ const SignUpPage = () => {
           phone: formData.phone
         })
       });
-      const data = await response.json();
+      const responseData = await response.json();
       if (response.ok) {
         toast.success("Registro exitoso");
         setTimeout(() => {
           navigate("/login");
         }, 2000);
       } else {
-        toast.error(data.error || "Error en el registro");
+        toast.error(responseData.error || "Error en el registro");
       }
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
       toast.error("Error en el registro");
     }
   };
