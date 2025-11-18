@@ -36,20 +36,20 @@ const ProfilePage = () => {
       if (storedUser._id) {
         try {
           const response = await fetch(`http://localhost:5000/api/payment?userId=${storedUser._id}`);
-          const data = await response.json();
-          console.log("Respuesta del endpoint de payment:", data);
-          if (response.ok && data.payment) {
-            setPaymentInfo(data.payment);
+          const responseData = await response.json();
+          console.log("Respuesta del endpoint de payment:", responseData);
+          if (response.ok && responseData.payment) {
+            setPaymentInfo(responseData.payment);
             setPaymentFormData({
-              cardNumber: data.payment.cardNumber || "",
-              nameOnCard: data.payment.nameOnCard || "",
-              expiry: data.payment.expiry || ""
+              cardNumber: responseData.payment.cardNumber || "",
+              nameOnCard: responseData.payment.nameOnCard || "",
+              expiry: responseData.payment.expiry || ""
             });
           } else {
-            console.error("Error en la respuesta de payment:", data.error);
+            console.error("Error en la respuesta de payment:", responseData.error);
           }
-        } catch (err) {
-          console.error("Error fetching payment info:", err);
+        } catch (error) {
+          console.error("Error fetching payment info:", error);
         }
       } else {
         console.error("No se encontró storedUser._id");
@@ -60,12 +60,12 @@ const ProfilePage = () => {
     fetchPaymentInfo();
   }, [storedUser._id]);
 
-  const handleProfileChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleProfileChange = (event) => {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
+  const handleFileChange = (event) => {
+    const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -74,20 +74,20 @@ const ProfilePage = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleUpdateProfile = async (e) => {
-    e.preventDefault();
+  const handleUpdateProfile = async (event) => {
+    event.preventDefault();
     try {
       const response = await fetch("http://localhost:5000/api/auth/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: storedUser._id, ...formData })
       });
-      const data = await response.json();
+      const responseData = await response.json();
       if (response.ok) {
-        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("user", JSON.stringify(responseData.user));
         setNotification("Perfil actualizado exitosamente!");
       } else {
-        setNotification(data.error || "Error actualizando perfil");
+        setNotification(responseData.error || "Error actualizando perfil");
       }
     } catch (error) {
       console.error("Error actualizando perfil:", error);
@@ -95,38 +95,38 @@ const ProfilePage = () => {
     }
   };
 
-  const handlePaymentChange = (e) => {
-    setPaymentFormData({ ...paymentFormData, [e.target.name]: e.target.value });
+  const handlePaymentChange = (event) => {
+    setPaymentFormData({ ...paymentFormData, [event.target.name]: event.target.value });
   };
 
-  const handleUpdatePayment = async (e) => {
-    e.preventDefault();
+  const handleUpdatePayment = async (event) => {
+    event.preventDefault();
     try {
       const response = await fetch("http://localhost:5000/api/payment", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: storedUser._id, ...paymentFormData })
       });
-      const data = await response.json();
+      const responseData = await response.json();
       if (response.ok) {
-        setPaymentInfo(data.payment);
+        setPaymentInfo(responseData.payment);
         setEditingPayment(false);
         setNotification("Información de pago actualizada correctamente!");
       } else {
-        setNotification(data.error || "Error actualizando la información de pago");
+        setNotification(responseData.error || "Error actualizando la información de pago");
       }
-    } catch (err) {
-      console.error("Error updating payment info:", err);
+    } catch (error) {
+      console.error("Error updating payment info:", error);
       setNotification("Error actualizando la información de pago");
     }
   };
 
-  const handlePasswordChange = (e) => {
-    setPasswordData({ ...passwordData, [e.target.name]: e.target.value });
+  const handlePasswordChange = (event) => {
+    setPasswordData({ ...passwordData, [event.target.name]: event.target.value });
   };
 
-  const handleUpdatePassword = async (e) => {
-    e.preventDefault();
+  const handleUpdatePassword = async (event) => {
+    event.preventDefault();
     if (passwordData.newPassword !== passwordData.confirmNewPassword) {
       setNotification("La nueva contraseña y su confirmación no coinciden.");
       return;
@@ -141,13 +141,13 @@ const ProfilePage = () => {
           newPassword: passwordData.newPassword
         })
       });
-      const data = await response.json();
+      const responseData = await response.json();
       if (response.ok) {
         setEditingPassword(false);
         setPasswordData({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
         setNotification("Contraseña actualizada exitosamente!");
       } else {
-        setNotification(data.error || "Error actualizando la contraseña");
+        setNotification(responseData.error || "Error actualizando la contraseña");
       }
     } catch (error) {
       console.error("Error updating password:", error);
@@ -161,16 +161,16 @@ const ProfilePage = () => {
         const response = await fetch(`http://localhost:5000/api/auth/delete-account?userId=${storedUser._id}`, {
           method: "DELETE"
         });
-        const data = await response.json();
+        const responseData = await response.json();
         if (response.ok) {
           localStorage.removeItem("authToken");
           localStorage.removeItem("user");
           navigate("/signup");
         } else {
-          setNotification(data.error || "Error eliminando la cuenta");
+          setNotification(responseData.error || "Error eliminando la cuenta");
         }
-      } catch (err) {
-        console.error("Error deleting account:", err);
+      } catch (error) {
+        console.error("Error deleting account:", error);
         setNotification("Error eliminando la cuenta");
       }
     }
@@ -182,10 +182,10 @@ const ProfilePage = () => {
     navigate("/login");
   };
 
-  const formatCardNumber = (raw) => {
-    if (!raw) return "";
-    const groups = raw.match(/.{1,4}/g);
-    return groups ? groups.join(" ") : raw;
+  const formatCardNumber = (rawCardNumber) => {
+    if (!rawCardNumber) return "";
+    const groups = rawCardNumber.match(/.{1,4}/g);
+    return groups ? groups.join(" ") : rawCardNumber;
   };
 
   return (

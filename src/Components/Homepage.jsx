@@ -101,13 +101,13 @@ const Homepage = () => {
       <section id="services" className="services">
         <h2 className="services__title">Our Services</h2>
         <div className="services__tabs">
-          {["Graphs", "Dashboard", "Text Message"].map((tab) => (
+          {["Graphs", "Dashboard", "Text Message"].map((serviceTab) => (
             <span
-              key={tab}
-              className={activeServiceTab === tab ? "active" : ""}
-              onClick={() => setActiveServiceTab(tab)}
+              key={serviceTab}
+              className={activeServiceTab === serviceTab ? "active" : ""}
+              onClick={() => setActiveServiceTab(serviceTab)}
             >
-              {tab}
+              {serviceTab}
             </span>
           ))}
         </div>
